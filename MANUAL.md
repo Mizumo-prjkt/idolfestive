@@ -377,5 +377,5 @@ If you prefer a terminal-managed server on Android instead of the Standalone APK
 
 ## License & Ownership
 
-- **Original code implementation:** Strictly licensed under the [Apache License 2.0](LICENSE).
-- **Third-party game assets and intellectual property:** All Love Live! School Idol Festival ALL STARS game clients, assets, databases, characters, music, artwork, and trademarks remain the sole property of their respective copyright holders. The Apache 2.0 license covers only the original source code in this repository and grants no rights to copyrighted game materials or external archives.
+- **Original code implementation:** Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE) (see also [NOTICE](NOTICE)). Commercial use is not permitted.
+- **Third-party game assets and intellectual property:** All Love Live! School Idol Festival ALL STARS game clients, assets, databases, characters, music, artwork, and trademarks remain the sole property of their respective copyright holders. The PolyForm Noncommercial License 1.0.0 covers only the original source code in this repository and grants no rights to copyrighted game materials or external archives.
