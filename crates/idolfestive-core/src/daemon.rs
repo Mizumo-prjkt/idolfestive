@@ -588,10 +588,12 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
 
+        let live_listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let live_addr = live_listener.local_addr().unwrap().to_string();
         let self_pid = std::process::id();
         let info = DaemonRuntimeInfo {
             pid: self_pid,
-            bind_address: "127.0.0.1:18080".to_string(),
+            bind_address: live_addr,
             mode: "daemon".to_string(),
             data_mode: "auto".to_string(),
             region_mode: "en".to_string(),
@@ -609,9 +611,10 @@ mod tests {
                 other => panic!("expected Running status for live self PID, got {:?}", other),
             }
         }
+        drop(live_listener);
         assert_eq!(read_runtime_info(&dir), None);
 
-        // Stale dead PID should be cleaned automatically on inspect.
+        // Stale dead PID (with closed port on non-Unix) should be cleaned automatically on inspect.
         let stale = DaemonRuntimeInfo {
             pid: 999_999_999,
             ..info

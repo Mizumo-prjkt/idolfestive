@@ -356,6 +356,7 @@ impl IrqSnapshot {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn reads_real_linux_processes_and_interrupts() {
         let procs = read_processes(false, 25).unwrap();
