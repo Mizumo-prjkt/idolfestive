@@ -1,0 +1,9 @@
+[package]
+name = "idolfestive-main-shim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "main"
+crate-type = ["rlib", "cdylib"]

@@ -1,0 +1,147 @@
+name: CI Build & Test
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact_name: idolfestive-desktop-linux-x86_64
+            server_bin: target/release/idolfestive
+            gui_bin: target/release/idolfestive-gui
+            python_cmd: python3
+          - os: windows-latest
+            artifact_name: idolfestive-desktop-windows-x86_64
+            server_bin: target/release/idolfestive.exe
+            gui_bin: target/release/idolfestive-gui.exe
+            python_cmd: python
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux GUI and SQLite build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libsqlite3-dev \
+            libxcb1-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libvulkan-dev \
+            libwayland-dev \
+            libfontconfig1-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check build helper on host OS
+        run: ${{ matrix.python_cmd }} scripts/idolfestive_build.py doctor
+
+      - name: Run workspace unit tests
+        run: cargo test --workspace
+
+      - name: Build release server and GUI binaries
+        run: cargo build --release -p idolfestive-server -p idolfestive-gui
+
+      - name: Upload desktop binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: |
+            ${{ matrix.server_bin }}
+            ${{ matrix.gui_bin }}
+          if-no-files-found: error
+
+  android:
+    name: Android ARM64 (Bridge, Companion APK & Termux .deb)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Rust toolchain with aarch64-linux-android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: android-arm64
+
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/server-app/**/*.gradle*', 'android/server-app/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+
+      - name: Ensure Android SDK API 35 and build-tools are installed
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "ANDROID_HOME is not set on runner" >&2
+            exit 1
+          fi
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Inspect Android build toolchain
+        run: python3 scripts/idolfestive_build.py doctor
+
+      - name: Build Android bridge and libmain.so shim (16 KB aligned)
+        run: python3 scripts/idolfestive_build.py bridge
+
+      - name: Build Private Exchange billing overlay DEX
+        run: python3 scripts/idolfestive_build.py billing-dex
+
+      - name: Build Android Companion Server APK with all payloads
+        run: python3 scripts/idolfestive_build.py android-server-apk --require-payloads
+
+      - name: Build Termux aarch64 .deb package
+        run: python3 scripts/idolfestive_build.py termux-deb
+
+      - name: Upload Android and Termux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: idolfestive-android-arm64
+          path: |
+            dist/android/idolfestive-server-debug.apk
+            dist/termux/debs/*.deb
+            android/arm64-v8a/libIdolFestive.so
+            android/arm64-v8a/libUnpackIdolFestive.so
+            android/arm64-v8a/libmain.so
+            android/billing-overlay/classes2.dex
+          if-no-files-found: error

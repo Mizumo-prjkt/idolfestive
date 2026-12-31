@@ -1,0 +1,55 @@
+# Internal Files, this should not be pushed
+references
+
+# Assets, game data, and runtime databases
+static/
+assets/
+server init jsons/
+backup/
+crashes/
+.cache/
+*.tar
+*.apk
+runtime_http_log.jsonl
+*.keystore
+*.jks
+*.db
+*.db-wal
+*.db-shm
+
+# Local runtime configuration, keys, and secrets
+config.json
+control_identity.json
+authorized_clients.json
+*.pem
+*.pem.bak.*
+*.token
+*-runtime.json
+runtime_server.log
+*.log
+
+# Some rust stuff that should not be pushed
+target/
+Cargo.lock
+__pycache__/
+*.pyc
+
+# Android build and staged artifacts
+android/arm64-v8a/*.so
+android/billing-overlay/classes2.dex
+android/server-app/.gradle/
+android/server-app/local.properties
+android/server-app/build/
+android/server-app/app/build/
+android/server-app/app/src/main/jniLibs/
+android/server-app/app/src/main/assets/payloads/
+dist/
+
+# Local AI agent tooling
+.agents/
+skills-lock.json
+
+# Internal Dev Documentations
+# This is for personal documents that should not be released, this can include notes, and other personal works
+# During the development process
+internal-dev-documentations

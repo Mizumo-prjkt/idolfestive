@@ -1,0 +1,9 @@
+[package]
+name = "idolfestive-unpack"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "UnpackIdolFestive"
+crate-type = ["rlib", "cdylib"]

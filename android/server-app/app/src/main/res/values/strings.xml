@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IdolFestive Server</string>
+    <string name="notif_channel_name">IdolFestive Server Status</string>
+    <string name="notif_channel_desc">Shows when the local IdolFestive private server is running in the background.</string>
+</resources>

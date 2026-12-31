@@ -1,0 +1,22 @@
+[package]
+name = "idolfestive-clientdb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+crc32fast.workspace = true
+idolfestive-core.workspace = true
+flate2.workspace = true
+hex.workspace = true
+md-5.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+tracing.workspace = true
+
+[target.'cfg(any(target_os = "android", target_os = "windows"))'.dependencies]
+rusqlite = { workspace = true, features = ["bundled"] }
