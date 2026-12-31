@@ -19,6 +19,18 @@
 
 IdolFestive bundles a standalone Rust server (`idolfestive`), a native GPUI desktop control panel (`idolfestive-gui`), a Linux AppImage distribution, an Android companion app (`io.idolfestive.server`), modular Rust Android bridge libraries (`libIdolFestive.so`, `libUnpackIdolFestive.so`, `libmain.so`), and Termux packaging tools.
 
+## Preview
+
+<p align="center">
+  <img src="docs/images/desktop-overview.png" alt="IdolFestive desktop control panel Overview in dark mode" width="100%" />
+</p>
+
+| Light Mode | First-Time Setup Wizard |
+|---|---|
+| ![IdolFestive desktop Overview in light mode](docs/images/desktop-overview-light.png) | ![IdolFestive 9-step Setup Wizard](docs/images/desktop-setup.png) |
+
+_Android companion app (`io.idolfestive.server`) screenshots can be added once captured on a device or emulator._
+
 ## Required External Data Sources
 
 No copyrighted game files, masterdata databases, or APKs are bundled in this repository. Before running the server, fetch the required external archives yourself:
