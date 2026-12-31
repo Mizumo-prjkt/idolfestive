@@ -104,6 +104,7 @@ cargo test --workspace
 - [Android Native Bridge & APK Guide](docs/android-bridge-apk.md): 16 KB page alignment, `libIdolFestive.so`, and `idolfestive_bridge.json` schema
 - [Android / Termux Guide](docs/android-termux.md): Running `idolfestive` directly in Termux with `Termux:API`
 
-## License
+## License & Ownership
 
-Licensed under the [Apache License 2.0](LICENSE).
+- **Original code implementation:** Strictly licensed under the [Apache License 2.0](LICENSE).
+- **Third-party game assets and intellectual property:** All Love Live! School Idol Festival ALL STARS game clients, assets, databases, characters, music, artwork, and trademarks remain the sole property of their respective copyright holders. The Apache 2.0 license applies only to the original source code in this repository and does not grant any rights to copyrighted game materials or external data archives.

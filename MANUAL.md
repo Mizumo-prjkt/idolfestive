@@ -371,3 +371,10 @@ Create and verify WAL-safe snapshots from **Backups** in `idolfestive-gui`, **Ma
 ## 10. Running on Android via Termux
 
 If you prefer a terminal-managed server on Android instead of the Standalone APK, `idolfestive` detects Termux automatically and ships `scripts/termux-idolfestive.sh` plus `.deb` packaging. See [docs/android-termux.md](docs/android-termux.md) for the full Termux + `Termux:API` setup.
+
+---
+
+## License & Ownership
+
+- **Original code implementation:** Strictly licensed under the [Apache License 2.0](LICENSE).
+- **Third-party game assets and intellectual property:** All Love Live! School Idol Festival ALL STARS game clients, assets, databases, characters, music, artwork, and trademarks remain the sole property of their respective copyright holders. The Apache 2.0 license covers only the original source code in this repository and grants no rights to copyrighted game materials or external archives.
