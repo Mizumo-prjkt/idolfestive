@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=IdolFestive Control Panel
+Comment=Private server and control suite for Love Live! School Idol Festival ALL STARS
+Exec=idolfestive-gui
+Icon=io.idolfestive.gui
+Terminal=false
+Categories=Game;Utility;
+StartupWMClass=io.idolfestive.gui

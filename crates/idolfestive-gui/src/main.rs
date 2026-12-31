@@ -11,7 +11,17 @@ use gpui_kit::{
     AppContext as _, Bounds, KeyBinding, TitlebarOptions, WindowBounds, WindowOptions, px, size,
 };
 use std::path::PathBuf;
+use std::sync::Arc;
 use tracing_subscriber::EnvFilter;
+
+const APP_ID: &str = "io.idolfestive.gui";
+const APP_ICON_PNG: &[u8] = include_bytes!("../../../packaging/icons/idolfestive-128.png");
+
+fn load_window_icon() -> Option<Arc<image::RgbaImage>> {
+    image::load_from_memory_with_format(APP_ICON_PNG, image::ImageFormat::Png)
+        .ok()
+        .map(|img| Arc::new(img.to_rgba8()))
+}
 
 #[derive(Parser, Debug)]
 #[command(
@@ -78,6 +88,7 @@ fn main() -> anyhow::Result<()> {
     gpui_kit::application()
         .with_assets(gpui_kit::assets::AllAssets)
         .run(move |cx| {
+            cx.set_app_identity(APP_ID, "IdolFestive Control Panel");
             gpui_kit::init(cx);
             apply_dark_theme_fixes(cx);
             cx.bind_keys([
@@ -107,6 +118,8 @@ fn main() -> anyhow::Result<()> {
                     title: Some("IdolFestive Control Panel".into()),
                     ..Default::default()
                 }),
+                app_id: Some(APP_ID.to_string()),
+                icon: load_window_icon(),
                 window_min_size: Some(size(px(900.), px(600.))),
                 ..Default::default()
             };

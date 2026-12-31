@@ -32,11 +32,20 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, FocusHandle, Focusable, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window,
-    actions, div, prelude::FluentBuilder as _,
+    App, AppContext as _, Context, Entity, FocusHandle, Focusable, Image, ImageFormat,
+    InteractiveElement as _, IntoElement, ObjectFit, ParentElement as _, Render, SharedString,
+    Styled as _, StyledImage as _, Subscription, Task, Window, actions, div, img,
+    prelude::FluentBuilder as _, px,
 };
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+
+const SIDEBAR_APP_ICON_PNG: &[u8] = include_bytes!("../../../packaging/icons/idolfestive-64.png");
+
+fn sidebar_app_icon() -> Arc<Image> {
+    static ICON: OnceLock<Arc<Image>> = OnceLock::new();
+    ICON.get_or_init(|| Arc::new(Image::from_bytes(ImageFormat::Png, SIDEBAR_APP_ICON_PNG.to_vec())))
+        .clone()
+}
 
 actions!(
     idolfestive_gui,
@@ -688,20 +697,32 @@ impl ControlPanelShell {
                     .gap_2()
                     .when(!collapsed, |el| {
                         el.child(
-                            v_flex()
-                                .gap_0p5()
+                            h_flex()
+                                .items_center()
+                                .gap_2()
                                 .child(
-                                    div()
-                                        .text_sm()
-                                        .font_semibold()
-                                        .text_color(theme.sidebar_foreground)
-                                        .child("IdolFestive"),
+                                    img(sidebar_app_icon())
+                                        .w(px(28.))
+                                        .h(px(28.))
+                                        .rounded_md()
+                                        .object_fit(ObjectFit::Cover),
                                 )
                                 .child(
-                                    div()
-                                        .text_xs()
-                                        .text_color(theme.muted_foreground)
-                                        .child("Rust Control Panel"),
+                                    v_flex()
+                                        .gap_0p5()
+                                        .child(
+                                            div()
+                                                .text_sm()
+                                                .font_semibold()
+                                                .text_color(theme.sidebar_foreground)
+                                                .child("IdolFestive"),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_xs()
+                                                .text_color(theme.muted_foreground)
+                                                .child("Rust Control Panel"),
+                                        ),
                                 ),
                         )
                     })

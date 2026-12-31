@@ -65,6 +65,14 @@ jobs:
       - name: Build release server and GUI binaries
         run: cargo build --release -p idolfestive-server -p idolfestive-gui
 
+      - name: Build Linux AppImage
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o /tmp/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          python3 scripts/idolfestive_build.py appimage --skip-build --appimagetool /tmp/appimagetool
+
       - name: Upload desktop binaries
         uses: actions/upload-artifact@v4
         with:
@@ -72,6 +80,14 @@ jobs:
           path: |
             ${{ matrix.server_bin }}
             ${{ matrix.gui_bin }}
+          if-no-files-found: error
+
+      - name: Upload Linux AppImage
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: idolfestive-appimage-linux-x86_64
+          path: dist/linux/*.AppImage
           if-no-files-found: error
 
   android:

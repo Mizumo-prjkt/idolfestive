@@ -859,6 +859,143 @@ def cmd_android_server_apk(args: argparse.Namespace) -> Path:
     return dst_apk
 
 
+def find_appimagetool(explicit: str | None = None) -> Path | None:
+    if explicit:
+        p = Path(explicit)
+        if p.is_file():
+            return p.resolve()
+    env_tool = os.environ.get("APPIMAGETOOL")
+    if env_tool and Path(env_tool).is_file():
+        return Path(env_tool).resolve()
+    for name in ("appimagetool", "appimagetool-x86_64.AppImage", "appimagetool-aarch64.AppImage"):
+        found = shutil.which(name)
+        if found:
+            return Path(found).resolve()
+    return None
+
+
+def copy_ldd_library(binary: Path, lib_prefix: str, dest_dir: Path) -> bool:
+    ldd = shutil.which("ldd")
+    if not ldd:
+        return False
+    proc = subprocess.run([ldd, str(binary)], text=True, capture_output=True)
+    if proc.returncode != 0:
+        return False
+    for line in proc.stdout.splitlines():
+        if lib_prefix in line and "=>" in line:
+            parts = line.split("=>", 1)[1].strip().split()
+            if parts and parts[0].startswith("/"):
+                src = Path(parts[0])
+                if src.is_file():
+                    dest_dir.mkdir(parents=True, exist_ok=True)
+                    soname = line.split("=>", 1)[0].strip()
+                    shutil.copy2(src.resolve(), dest_dir / soname)
+                    return True
+    return False
+
+
+def cmd_appimage(args: argparse.Namespace) -> Path:
+    if platform.system().lower() != "linux":
+        raise SystemExit("Error: Linux AppImage packaging must be run on Linux.")
+
+    profile_dir = "debug" if args.debug else "release"
+    if not getattr(args, "skip_build", False):
+        cmd = ["cargo", "build", "-p", "idolfestive-server", "-p", "idolfestive-gui"]
+        if not args.debug:
+            cmd.insert(2, "--release")
+        run_cmd(cmd)
+
+    gui_bin = REPO_ROOT / "target" / profile_dir / "idolfestive-gui"
+    srv_bin = REPO_ROOT / "target" / profile_dir / "idolfestive"
+    for bin_path in (gui_bin, srv_bin):
+        if not bin_path.is_file():
+            raise SystemExit(f"Error: expected binary missing at {bin_path}; run without --skip-build first.")
+
+    desktop_src = REPO_ROOT / "packaging/linux/io.idolfestive.gui.desktop"
+    metainfo_src = REPO_ROOT / "packaging/linux/io.idolfestive.gui.metainfo.xml"
+    icon_256 = REPO_ROOT / "packaging/icons/idolfestive-256.png"
+    icon_512 = REPO_ROOT / "packaging/icons/idolfestive-512.png"
+    for req in (desktop_src, metainfo_src, icon_256, icon_512):
+        if not req.is_file():
+            raise SystemExit(f"Error: required packaging file missing at {req}")
+
+    dist_dir = REPO_ROOT / "dist/linux"
+    appdir = dist_dir / "IdolFestive.AppDir"
+    if appdir.exists():
+        shutil.rmtree(appdir)
+
+    usr_bin = appdir / "usr/bin"
+    usr_lib = appdir / "usr/lib"
+    usr_apps = appdir / "usr/share/applications"
+    usr_meta = appdir / "usr/share/metainfo"
+    icon_dir_256 = appdir / "usr/share/icons/hicolor/256x256/apps"
+    icon_dir_512 = appdir / "usr/share/icons/hicolor/512x512/apps"
+    for d in (usr_bin, usr_lib, usr_apps, usr_meta, icon_dir_256, icon_dir_512):
+        d.mkdir(parents=True, exist_ok=True)
+
+    shutil.copy2(gui_bin, usr_bin / "idolfestive-gui")
+    shutil.copy2(srv_bin, usr_bin / "idolfestive")
+    (usr_bin / "idolfestive-gui").chmod(0o755)
+    (usr_bin / "idolfestive").chmod(0o755)
+
+    # Bundle libsqlite3 so the AppImage runs across distros without a system SQLite package.
+    copy_ldd_library(gui_bin, "libsqlite3.so", usr_lib)
+
+    shutil.copy2(desktop_src, appdir / "io.idolfestive.gui.desktop")
+    shutil.copy2(desktop_src, usr_apps / "io.idolfestive.gui.desktop")
+    shutil.copy2(metainfo_src, usr_meta / "io.idolfestive.gui.metainfo.xml")
+    shutil.copy2(icon_256, appdir / "io.idolfestive.gui.png")
+    shutil.copy2(icon_256, appdir / ".DirIcon")
+    shutil.copy2(icon_256, icon_dir_256 / "io.idolfestive.gui.png")
+    shutil.copy2(icon_512, icon_dir_512 / "io.idolfestive.gui.png")
+
+    apprun = appdir / "AppRun"
+    apprun.write_text(
+        "#!/usr/bin/env sh\n"
+        "set -eu\n"
+        'HERE="$(dirname "$(readlink -f "$0")")"\n'
+        'export PATH="$HERE/usr/bin:${PATH:-}"\n'
+        'export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
+        'if [ "${1:-}" = "--server" ]; then\n'
+        "  shift\n"
+        '  exec "$HERE/usr/bin/idolfestive" "$@"\n'
+        "fi\n"
+        'exec "$HERE/usr/bin/idolfestive-gui" "$@"\n',
+        encoding="utf-8",
+    )
+    apprun.chmod(0o755)
+
+    version = args.version or detect_workspace_version()
+    machine = platform.machine().lower()
+    arch = "x86_64" if machine in ("amd64", "x86_64") else machine
+    out_path = (
+        Path(args.output).resolve()
+        if getattr(args, "output", None)
+        else (dist_dir / f"IdolFestive-{version}-{arch}.AppImage")
+    )
+
+    tool = find_appimagetool(getattr(args, "appimagetool", None))
+    if not tool:
+        print(f"\nStaged Linux AppDir at: {appdir}")
+        raise SystemExit(
+            "Error: appimagetool not found (checked --appimagetool, APPIMAGETOOL, and PATH).\n"
+            f"Install appimagetool and run:\n"
+            f"  ARCH={arch} APPIMAGE_EXTRACT_AND_RUN=1 appimagetool {appdir} {out_path}"
+        )
+
+    env = os.environ.copy()
+    env["ARCH"] = arch
+    env["APPIMAGE_EXTRACT_AND_RUN"] = "1"
+    run_cmd([str(tool), str(appdir), str(out_path)], env=env)
+    out_path.chmod(0o755)
+
+    print("\nLinux AppImage built:")
+    print(f"  Path:    {out_path}")
+    print(f"  Size:    {human_size(out_path.stat().st_size)}")
+    print(f"  SHA-256: {sha256_file(out_path)}")
+    return out_path
+
+
 def cmd_all(args: argparse.Namespace) -> None:
     cmd_bridge(args)
     cmd_termux_deb(args)
@@ -902,6 +1039,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_repo.add_argument("--sign", action="store_true", help="Sign APT metadata with GPG (recommended)")
     p_repo.add_argument("--gpg-key", help="Export public GPG key ID/email to <output-dir>/idolfestive.gpg")
 
+    p_appimg = sub.add_parser("appimage", help="Build Linux AppImage bundling idolfestive-gui and idolfestive")
+    p_appimg.add_argument("--skip-build", action="store_true", help="Reuse already-compiled target binaries")
+    p_appimg.add_argument("--version", help="Override AppImage filename version (default: workspace Cargo.toml version)")
+    p_appimg.add_argument("--appimagetool", help="Explicit path to appimagetool binary or AppImage")
+    p_appimg.add_argument("--output", help="Explicit output .AppImage file path")
+
     p_all = sub.add_parser("all", help="Build Android bridge .so libraries and Termux .deb package")
     p_all.add_argument("--skip-build", action="store_true", help=argparse.SUPPRESS)
     p_all.add_argument("--version", help="Override .deb package version")
@@ -930,6 +1073,7 @@ def main() -> None:
         "termux-bin": cmd_termux_bin,
         "termux-deb": cmd_termux_deb,
         "termux-repo": cmd_termux_repo,
+        "appimage": cmd_appimage,
         "all": cmd_all,
     }
     dispatch[args.command](args)

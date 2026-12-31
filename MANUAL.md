@@ -45,6 +45,7 @@ Common `scripts/idolfestive_build.py` subcommands:
 | `python3 scripts/idolfestive_build.py android-server-jni` | Cross-compiles 16 KB aligned `libidolfestive_server_jni.so`. |
 | `python3 scripts/idolfestive_build.py android-server-apk --with-payloads --require-payloads` | Builds bridge `.so` files, `classes2.dex`, JNI, and the Android companion APK into `dist/android/idolfestive-server-debug.apk` (pass `--release-apk` for release). |
 | `python3 scripts/idolfestive_build.py termux-deb` | Cross-compiles `idolfestive` and builds a Termux `aarch64` `.deb` package. |
+| `python3 scripts/idolfestive_build.py appimage` | Stages `IdolFestive.AppDir` (bundling `idolfestive-gui`, `idolfestive`, icon, `.desktop`, and `libsqlite3`) and builds a Linux `.AppImage` via `appimagetool`. |
 
 ---
 
