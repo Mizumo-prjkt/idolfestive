@@ -29,7 +29,7 @@ IdolFestive bundles a standalone Rust server (`idolfestive`), a native GPUI desk
 |---|---|
 | ![IdolFestive desktop Overview in light mode](docs/images/desktop-overview-light.png) | ![IdolFestive 9-step Setup Wizard](docs/images/desktop-setup.png) |
 
-_Android companion app (`io.idolfestive.server`) screenshots can be added once captured on a device or emulator._
+<!-- _Android companion app (`io.idolfestive.server`) screenshots can be added once captured on a device or emulator._ -->
 
 ## Required External Data Sources
 
